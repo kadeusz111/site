@@ -5,11 +5,13 @@ window.addEventListener("load", () => {
 
         page.style.display = "block";
 
+        // pozwala przeglądarce "zauważyć" zmianę display
         requestAnimationFrame(() => {
             page.classList.add("show");
             loader.classList.add("hide");
         });
 
+        // usuń loader po zakończeniu animacji
         setTimeout(() => {
             loader.style.display = "none";
         }, 600);
@@ -94,10 +96,16 @@ window.addEventListener("resize", () => {
 });
 
 // ===== LAST.FM =====
+const FALLBACK_COVER = 'assets/cover.png';
+
 async function getRecentlyPlayed() {
   try {
     const response = await fetch('https://lastfm.kadeusz-tarwowski.workers.dev/');
+    if (!response.ok) throw new Error(`Worker error: ${response.status}`);
+
     const track = await response.json();
+    if (track.error) throw new Error(track.error);
+
     updateRecentlyPlayed(track);
   } catch (error) {
     console.error('Error fetching recently played track:', error);
@@ -115,7 +123,12 @@ function updateRecentlyPlayed(trackData) {
 
   title.textContent = fullTitle;
   artist.textContent = trackData.artist;
-  cover.src = trackData.image;
+
+  cover.onerror = () => {
+    cover.onerror = null; 
+    cover.src = FALLBACK_COVER;
+  };
+  cover.src = trackData.image || FALLBACK_COVER;
 
   // reset
   clearTimeout(marqueeTimeout);
@@ -125,7 +138,6 @@ function updateRecentlyPlayed(trackData) {
   const maxChars = isMobile ? 15 : 26;
 
   if (fullTitle.length > maxChars) {
-
     requestAnimationFrame(() => {
       const wrapper = title.parentElement;
       const distance = wrapper.offsetWidth - title.scrollWidth;
